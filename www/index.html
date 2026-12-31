@@ -1,0 +1,18 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{font:16px system-ui;margin:0;padding:48px 16px;background:#10161a;color:#e6efe9}input,button{font:inherit;width:100%;min-height:48px;margin:8px 0;border-radius:8px;border:0;padding:8px;box-sizing:border-box}pre{white-space:pre-wrap}</style></head><body>
+<h3>Pestle encryption test</h3>
+<input id="pw" type="password" placeholder="Test password (4+ characters)">
+<button data-m="encrypt">1. Encryption test</button>
+<button data-m="pickFolder">2. Choose folder</button>
+<button data-m="roundTrip">3. Export and import</button>
+<button data-m="reopen">4. After restarting the app: reopen</button>
+<pre id="log"></pre>
+<script>
+const log = s => document.getElementById('log').textContent += s + '\n';
+document.querySelectorAll('button').forEach(b => b.onclick = async () => {
+  const password = document.getElementById('pw').value;
+  if (password.length < 4) return log('Type a password first.');
+  try { log((await window.Capacitor.Plugins.PestleTest[b.dataset.m]({ password })).result); }
+  catch (e) { log('FAIL: ' + e.message); }
+});
+</script></body></html>
