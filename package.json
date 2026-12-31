@@ -1,1 +1,17 @@
-{"name":"pestle","version":"1.0.0-alpha","private":true,"dependencies":{"@capacitor/core":"^8.0.0","@capacitor/android":"^8.0.0"},"devDependencies":{"@capacitor/cli":"^8.0.0"}}
+{
+  "name": "pestle",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pestle — offline encrypted SQL workbench for Android",
+  "scripts": {
+    "sync": "npx cap sync android",
+    "preview": "python3 -m http.server 8080 --directory www"
+  },
+  "dependencies": {
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/android": "^8.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.0.0"
+  }
+}

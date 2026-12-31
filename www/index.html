@@ -1,14 +1,385 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="style.css"></head><body>
-<header><button id="back" hidden aria-label="Back to shelf">‹</button><h1 id="title">Pestle</h1><button id="gear">Settings</button></header>
-<p id="msg" role="status"></p>
-<main id="shelf"><div id="jars"></div><div class="row"><button id="new" class="go">New database</button><button id="import">Import</button></div></main>
-<main id="work" hidden><textarea id="sql" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="CREATE TABLE notes(id INTEGER PRIMARY KEY, body TEXT);"></textarea>
-<div id="keys"></div>
-<div class="row"><button id="tables">Tables</button><button id="history">History</button><button id="run" class="go">Run</button></div>
-<div id="dry" hidden><b id="drytext"></b><div class="row"><button id="undo">Undo</button><button id="keep" class="go">Keep change</button></div></div>
-<input id="find" placeholder="Search rows" hidden><div id="out"></div></main>
-<main id="settings" hidden><label>Theme<select id="theme"><option value="ink">Ink</option><option value="paper">Paper</option></select></label>
-<label>Editor font size<input id="size" type="range" min="12" max="22" value="15"></label>
-<button id="folder">Choose backup folder</button><p>Databases live inside the app. Uninstalling Pestle deletes them, so back up first. A forgotten password cannot be recovered.</p></main>
-<dialog id="ask"><form method="dialog"><h2 id="asktitle"></h2><input id="name" placeholder="Name"><input id="pw" type="password" placeholder="Password"><div class="row"><button value="no">Cancel</button><button value="yes" class="go">OK</button></div></form></dialog>
-<script src="app.js"></script></body></html>
+<!doctype html>
+<html lang="en" data-theme="ink">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#0f1916">
+  <title>Pestle</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app" class="app">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <button id="btn-back" class="icon-btn" hidden aria-label="Back">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <div class="topbar-title-wrap">
+        <div class="topbar-title-row">
+          <h1 id="topbar-title">Pestle</h1>
+          <span id="demo-badge" class="pill pill-amber" hidden>DEMO</span>
+        </div>
+        <span id="topbar-sub" class="topbar-sub" hidden></span>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-timemachine" class="icon-btn" hidden aria-label="Time Machine" title="Time Machine snapshots">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+        </button>
+        <button id="btn-db-io" class="icon-btn" hidden aria-label="Import or Export" title="Import / Export">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+        </button>
+        <button id="btn-settings-top" class="icon-btn" aria-label="Settings" title="Settings">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- TOAST -->
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <!-- ==================== VIEW: SHELF ==================== -->
+    <main id="view-shelf" class="view">
+      <div class="shelf-search-row">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="shelf-search" type="search" placeholder="Search jars...">
+        </div>
+        <button id="btn-shelf-folder" class="chip-btn" title="Workspace folder">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          <span id="shelf-folder-label">Folder</span>
+        </button>
+      </div>
+
+      <div id="shelf-empty" class="empty-card" hidden>
+        <div class="empty-icon">🫙</div>
+        <h2>Your shelf is empty</h2>
+        <p>Create an AES-256 encrypted SQLite jar or import an existing database to start querying safely.</p>
+      </div>
+
+      <div id="jars-grid" class="jars-grid"></div>
+
+      <div class="shelf-footer-bar">
+        <button id="btn-new-jar" class="btn btn-primary">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+          New database
+        </button>
+        <button id="btn-import-jar" class="btn btn-secondary">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Import .db
+        </button>
+      </div>
+    </main>
+
+    <!-- ==================== VIEW: WORKSPACE ==================== -->
+    <main id="view-work" class="view view-work" hidden>
+      <!-- File / Query Tabs -->
+      <div class="tab-strip-wrap">
+        <div id="editor-tabs" class="tab-strip"></div>
+        <button id="btn-add-tab" class="tab-add-btn" aria-label="New query tab">+</button>
+      </div>
+
+      <!-- Editor Mini Toolbar -->
+      <div class="editor-toolbar">
+        <button id="btn-ed-undo" class="mini-btn" title="Undo text">↶</button>
+        <button id="btn-ed-redo" class="mini-btn" title="Redo text">↷</button>
+        <button id="btn-ed-format" class="mini-btn" title="Format SQL">Format</button>
+        <button id="btn-ed-snippets" class="mini-btn" title="SQL Templates">Snippets</button>
+        <button id="btn-ed-save" class="mini-btn" title="Save .sql to folder">Save .sql</button>
+        <button id="btn-ed-clear" class="mini-btn" title="Clear editor">Clear</button>
+      </div>
+
+      <!-- Code Editor (Syntax Overlay + Line Numbers) -->
+      <div class="editor-shell">
+        <div id="editor-gutter" class="editor-gutter" aria-hidden="true">1</div>
+        <div class="editor-stage">
+          <pre id="sql-highlight" class="sql-highlight" aria-hidden="true"><code></code></pre>
+          <textarea id="sql-input" class="sql-input" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="-- Write SQL here (Dry Run protects writes)&#10;SELECT * FROM sqlite_master;"></textarea>
+          <div id="autocomplete-box" class="autocomplete-box" hidden></div>
+        </div>
+      </div>
+
+      <!-- Smart Keys Bar -->
+      <div class="smart-keys-wrap">
+        <button id="btn-keys-mode" class="key-mode-btn" title="Toggle SQL symbols / Schema chips">SQL</button>
+        <div id="smart-keys" class="smart-keys"></div>
+      </div>
+
+      <!-- Run Action Row -->
+      <div class="run-bar">
+        <label class="dry-toggle" title="Hold writes in a transaction so you can inspect and undo">
+          <input id="chk-dryrun" type="checkbox" checked>
+          <span>Dry Run</span>
+        </label>
+        <button id="btn-import-data" class="btn btn-ghost btn-sm">Import</button>
+        <button id="btn-run" class="btn btn-primary btn-run">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <span id="btn-run-label">Run</span>
+        </button>
+      </div>
+
+      <!-- Dry Run Confirmation Banner -->
+      <div id="dry-banner" class="dry-banner" hidden>
+        <div class="dry-banner-info">
+          <span class="dry-dot"></span>
+          <div>
+            <strong id="dry-title">Dry run active — not saved yet</strong>
+            <div id="dry-sub" class="dry-sub"></div>
+          </div>
+        </div>
+        <div class="dry-banner-actions">
+          <button id="btn-dry-undo" class="btn btn-danger-outline btn-sm">Undo</button>
+          <button id="btn-dry-keep" class="btn btn-primary btn-sm">Keep change</button>
+        </div>
+      </div>
+
+      <!-- Draggable Results Drawer -->
+      <section id="results-drawer" class="results-drawer">
+        <div id="results-handle" class="drawer-handle" title="Drag or tap to resize results">
+          <span class="handle-bar"></span>
+          <div class="results-meta">
+            <span id="res-status" class="res-status">Ready</span>
+            <span id="res-time" class="pill pill-muted" hidden></span>
+            <span id="res-count" class="pill pill-accent" hidden></span>
+          </div>
+          <div class="results-tools">
+            <button id="btn-res-export" class="mini-btn" hidden title="Export results">Export</button>
+            <button id="btn-res-expand" class="mini-btn" title="Expand / Collapse results">⇕</button>
+          </div>
+        </div>
+        <div id="res-search-wrap" class="res-search-wrap" hidden>
+          <input id="res-search" type="search" placeholder="Filter result rows...">
+        </div>
+        <div id="res-body" class="res-body">
+          <div class="res-placeholder">Run a query to inspect results here. Tap any cell to copy or inspect JSON.</div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== VIEW: EXPLORE ==================== -->
+    <main id="view-explore" class="view view-explore" hidden>
+      <!-- Table Picker & Sub-tabs -->
+      <div class="explore-top">
+        <select id="exp-table-select" class="select-compact" aria-label="Select table"></select>
+        <div class="seg-control">
+          <button id="exp-tab-data" class="seg-btn active">Data</button>
+          <button id="exp-tab-struct" class="seg-btn">Structure</button>
+        </div>
+        <button id="btn-exp-new-table" class="icon-btn icon-btn-sm" title="Create table">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
+
+      <!-- Explore Data Panel (Screenshot-inspired Toolbar + Filter Chips + Grid) -->
+      <div id="exp-data-panel" class="exp-panel">
+        <div class="grid-toolbar">
+          <div class="search-box search-box-sm">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="exp-search" type="search" placeholder="Search">
+          </div>
+          <span id="exp-count-badge" class="count-box">0</span>
+          <button id="btn-exp-filter" class="tool-icon-btn" title="Add filter">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+          </button>
+          <button id="btn-exp-export" class="tool-icon-btn" title="Export table">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          </button>
+          <button id="btn-exp-refresh" class="tool-icon-btn" title="Refresh">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+          </button>
+          <button id="btn-exp-cols" class="tool-icon-btn" title="Columns visibility">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="18" rx="1"/><rect x="14" y="3" width="7" height="18" rx="1"/></svg>
+          </button>
+        </div>
+
+        <!-- Color-coded Filter Chips Row -->
+        <div id="exp-chips-bar" class="chips-bar" hidden></div>
+
+        <!-- Bulk Selection Bar -->
+        <div id="exp-bulk-bar" class="bulk-bar" hidden>
+          <span id="exp-bulk-count">0 selected</span>
+          <div class="bulk-actions">
+            <button id="btn-bulk-export" class="mini-btn">Export</button>
+            <button id="btn-bulk-delete" class="mini-btn mini-btn-danger">Delete</button>
+            <button id="btn-bulk-clear" class="mini-btn">Clear</button>
+          </div>
+        </div>
+
+        <!-- Data Grid -->
+        <div id="exp-grid-wrap" class="exp-grid-wrap"></div>
+
+        <!-- Pagination + Add Row Footer -->
+        <div class="exp-footer">
+          <div class="pager">
+            <button id="btn-exp-prev" class="mini-btn">‹ Prev</button>
+            <span id="exp-page-info" class="page-info">1 / 1</span>
+            <button id="btn-exp-next" class="mini-btn">Next ›</button>
+          </div>
+          <button id="btn-exp-add-row" class="btn btn-primary btn-sm">+ Add Row</button>
+        </div>
+      </div>
+
+      <!-- Explore Structure Panel -->
+      <div id="exp-struct-panel" class="exp-panel" hidden></div>
+    </main>
+
+    <!-- ==================== VIEW: FILES ==================== -->
+    <main id="view-files" class="view" hidden>
+      <div id="files-setup" class="empty-card" hidden>
+        <div class="empty-icon">📁</div>
+        <h2>Choose your Pestle folder</h2>
+        <p>Like PPSSPP, pick one folder on your phone once. Pestle will save your <code>.sql</code> scripts, CSV/JSON exports, and encrypted backups there cleanly.</p>
+        <button id="btn-files-pick" class="btn btn-primary">Choose folder</button>
+      </div>
+
+      <div id="files-browser" hidden>
+        <div class="files-bar">
+          <div id="files-breadcrumb" class="breadcrumb"></div>
+          <div class="files-bar-actions">
+            <button id="btn-files-new-sql" class="mini-btn">+ .sql</button>
+            <button id="btn-files-new-dir" class="mini-btn">+ Dir</button>
+            <button id="btn-files-refresh" class="mini-btn">↻</button>
+          </div>
+        </div>
+        <div class="search-box search-box-sm" style="margin-bottom:10px">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="files-search" type="search" placeholder="Filter files...">
+        </div>
+        <div id="files-list" class="files-list"></div>
+      </div>
+    </main>
+
+    <!-- ==================== VIEW: HISTORY & SNIPPETS ==================== -->
+    <main id="view-history" class="view" hidden>
+      <div class="history-top">
+        <div class="seg-control">
+          <button id="hist-tab-recent" class="seg-btn active">History</button>
+          <button id="hist-tab-saved" class="seg-btn">Snippets</button>
+        </div>
+        <button id="btn-hist-clear" class="mini-btn">Clear</button>
+      </div>
+      <div class="search-box search-box-sm" style="margin:10px 0">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="hist-search" type="search" placeholder="Search queries...">
+      </div>
+      <div id="hist-list" class="hist-list"></div>
+    </main>
+
+    <!-- ==================== VIEW: SETTINGS ==================== -->
+    <main id="view-settings" class="view" hidden>
+      <section class="card">
+        <h3 class="card-title">Appearance</h3>
+        <div class="theme-grid" id="theme-grid"></div>
+        <div class="setting-row">
+          <div class="setting-label">
+            <span>Editor font size</span>
+            <strong id="set-size-val">14px</strong>
+          </div>
+          <input id="set-size" class="range" type="range" min="11" max="22" value="14">
+        </div>
+      </section>
+
+      <section class="card">
+        <h3 class="card-title">Safety & Engine</h3>
+        <label class="toggle-row">
+          <div>
+            <strong>Auto-snapshot before writes</strong>
+            <small>Creates an encrypted Time Machine copy before keeping edits</small>
+          </div>
+          <input id="set-autosnap" type="checkbox" checked>
+        </label>
+        <div class="setting-row">
+          <div class="setting-label">
+            <span>Result row limit</span>
+          </div>
+          <select id="set-rowlimit" class="select-compact">
+            <option value="200">200 rows</option>
+            <option value="500" selected>500 rows</option>
+            <option value="1000">1,000 rows</option>
+            <option value="2500">2,500 rows</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3 class="card-title">Workspace Folder</h3>
+        <p id="set-folder-status" class="muted-text">No folder selected yet.</p>
+        <button id="btn-set-folder" class="btn btn-secondary btn-full">Choose / Change folder</button>
+      </section>
+
+      <section id="set-jar-card" class="card" hidden>
+        <h3 class="card-title">Active Jar: <span id="set-jar-name"></span></h3>
+        <label id="set-bio-row" class="toggle-row">
+          <div>
+            <strong>Fingerprint unlock</strong>
+            <small>Encrypt jar key inside Android Keystore</small>
+          </div>
+          <input id="set-bio-toggle" type="checkbox">
+        </label>
+        <div class="btn-grid">
+          <button id="btn-set-backup" class="btn btn-secondary btn-sm">Backup (.db)</button>
+          <button id="btn-set-export-plain" class="btn btn-secondary btn-sm">Export Decrypted</button>
+          <button id="btn-set-export-sql" class="btn btn-secondary btn-sm">Export .sql Dump</button>
+          <button id="btn-set-rekey" class="btn btn-secondary btn-sm">Change Password</button>
+          <button id="btn-set-rename" class="btn btn-secondary btn-sm">Rename Jar</button>
+          <button id="btn-set-delete" class="btn btn-danger-outline btn-sm">Delete Jar</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="setting-label">
+          <div>
+            <strong>Plugins (Phase 3)</strong>
+            <small class="muted-text" style="display:block">Sandboxed extensions with zero secret access</small>
+          </div>
+          <button id="btn-open-plugins" class="mini-btn">Preview ›</button>
+        </div>
+      </section>
+
+      <p class="legal-note">Encrypted jars live inside Pestle's private app storage. Uninstalling Pestle removes them, so back up to your folder first. Forgotten passwords cannot be recovered.</p>
+    </main>
+
+    <!-- ==================== VIEW: PLUGINS (PHASE 3 STUB) ==================== -->
+    <main id="view-plugins" class="view" hidden>
+      <div class="empty-card">
+        <div class="empty-icon">🧩</div>
+        <h2>Plugin Sandbox (Phase 3)</h2>
+        <p>Pestle v1 locks down Phases 0–2 first. In Phase 3, plugins will run inside an isolated sandbox with explicit table permissions — never able to read jar passwords, keys, or raw storage.</p>
+      </div>
+    </main>
+
+    <!-- ==================== BOTTOM NAVIGATION (OPEN DB) ==================== -->
+    <nav id="bottom-nav" class="bottom-nav" hidden>
+      <button class="nav-item active" data-view="work">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        <span>Workspace</span>
+      </button>
+      <button class="nav-item" data-view="explore">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+        <span>Explore</span>
+      </button>
+      <button class="nav-item" data-view="files">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        <span>Files</span>
+      </button>
+      <button class="nav-item" data-view="history">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>History</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- REUSABLE BOTTOM SHEET / MODAL -->
+  <div id="sheet-backdrop" class="sheet-backdrop" hidden>
+    <div id="sheet-panel" class="sheet-panel" role="dialog" aria-modal="true">
+      <div class="sheet-header">
+        <h2 id="sheet-title"></h2>
+        <button id="sheet-close" class="icon-btn icon-btn-sm" aria-label="Close">✕</button>
+      </div>
+      <div id="sheet-body" class="sheet-body"></div>
+    </div>
+  </div>
+
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

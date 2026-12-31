@@ -1,1 +1,9 @@
-{"appId":"io.github.tharunstryker.pestle","appName":"Pestle","webDir":"www"}
+{
+  "appId": "io.github.tharunstryker.pestle",
+  "appName": "Pestle",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#0f1916",
+    "adjustMarginsForEdgeToEdge": "auto"
+  }
+}
