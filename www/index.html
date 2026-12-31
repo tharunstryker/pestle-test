@@ -1,18 +1,14 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>body{font:16px system-ui;margin:0;padding:48px 16px;background:#10161a;color:#e6efe9}input,button{font:inherit;width:100%;min-height:48px;margin:8px 0;border-radius:8px;border:0;padding:8px;box-sizing:border-box}pre{white-space:pre-wrap}</style></head><body>
-<h3>Pestle encryption test</h3>
-<input id="pw" type="password" placeholder="Test password (4+ characters)">
-<button data-m="encrypt">1. Encryption test</button>
-<button data-m="pickFolder">2. Choose folder</button>
-<button data-m="roundTrip">3. Export and import</button>
-<button data-m="reopen">4. After restarting the app: reopen</button>
-<pre id="log"></pre>
-<script>
-const log = s => document.getElementById('log').textContent += s + '\n';
-document.querySelectorAll('button').forEach(b => b.onclick = async () => {
-  const password = document.getElementById('pw').value;
-  if (password.length < 4) return log('Type a password first.');
-  try { log((await window.Capacitor.Plugins.PestleTest[b.dataset.m]({ password })).result); }
-  catch (e) { log('FAIL: ' + e.message); }
-});
-</script></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="style.css"></head><body>
+<header><button id="back" hidden aria-label="Back to shelf">‹</button><h1 id="title">Pestle</h1><button id="gear">Settings</button></header>
+<p id="msg" role="status"></p>
+<main id="shelf"><div id="jars"></div><div class="row"><button id="new" class="go">New database</button><button id="import">Import</button></div></main>
+<main id="work" hidden><textarea id="sql" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="CREATE TABLE notes(id INTEGER PRIMARY KEY, body TEXT);"></textarea>
+<div id="keys"></div>
+<div class="row"><button id="tables">Tables</button><button id="history">History</button><button id="run" class="go">Run</button></div>
+<div id="dry" hidden><b id="drytext"></b><div class="row"><button id="undo">Undo</button><button id="keep" class="go">Keep change</button></div></div>
+<input id="find" placeholder="Search rows" hidden><div id="out"></div></main>
+<main id="settings" hidden><label>Theme<select id="theme"><option value="ink">Ink</option><option value="paper">Paper</option></select></label>
+<label>Editor font size<input id="size" type="range" min="12" max="22" value="15"></label>
+<button id="folder">Choose backup folder</button><p>Databases live inside the app. Uninstalling Pestle deletes them, so back up first. A forgotten password cannot be recovered.</p></main>
+<dialog id="ask"><form method="dialog"><h2 id="asktitle"></h2><input id="name" placeholder="Name"><input id="pw" type="password" placeholder="Password"><div class="row"><button value="no">Cancel</button><button value="yes" class="go">OK</button></div></form></dialog>
+<script src="app.js"></script></body></html>

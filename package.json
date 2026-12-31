@@ -1,3 +1,1 @@
-{ "name": "pestle-test", "version": "0.0.1", "private": true,
-  "dependencies": { "@capacitor/core": "^8.0.0", "@capacitor/android": "^8.0.0" },
-  "devDependencies": { "@capacitor/cli": "^8.0.0" } }
+{"name":"pestle","version":"1.0.0-alpha","private":true,"dependencies":{"@capacitor/core":"^8.0.0","@capacitor/android":"^8.0.0"},"devDependencies":{"@capacitor/cli":"^8.0.0"}}
