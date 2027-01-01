@@ -32,7 +32,7 @@
   let timer;
   text.onpointerdown = () => timer = setTimeout(() => {
     const box = el('div', { id: 'palette', onclick: () => box.remove() });
-    document.querySelectorAll('.mini-btn, #btn-import, #btn-settings-top').forEach(b =>
+    ['btn-ed-undo', 'btn-ed-redo', 'btn-ed-format', 'btn-ed-snippets', 'btn-ed-save', 'btn-ed-clear', 'btn-import-data', 'btn-res-export', 'btn-res-expand', 'btn-settings-top'].map($).filter(b => b && !b.hidden).forEach(b =>
       box.append(el('button', { textContent: b.title || b.textContent.trim() || b.ariaLabel, onclick: () => b.click() })));
     box.append(el('button', { textContent: 'Cancel' }));
     document.body.append(box);
