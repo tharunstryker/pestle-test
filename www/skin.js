@@ -1,0 +1,85 @@
+(() => {
+  const $ = id => document.getElementById(id), root = document.documentElement;
+  const get = (k, d) => { try { return localStorage.getItem('skin.' + k) ?? d; } catch { return d; } };
+  const set = (k, v) => { try { localStorage.setItem('skin.' + k, v); } catch { return false; } return true; };
+  const el = (tag, props) => Object.assign(document.createElement(tag), props);
+  const run = $('btn-run'), toast = $('toast'), dry = $('dry-banner');
+  if (!run || !toast || !dry) return;
+  const slot = el('span'); run.before(slot);
+  const island = el('div', { id: 'island' }), text = el('div', { id: 'isl-text' });
+  const proxy = (label, id, cls) => el('button', { textContent: label, className: 'btn ' + cls, onclick: () => $(id).click() });
+  const undo = proxy('Undo', 'btn-dry-undo', 'btn-danger-outline'), keep = proxy('Keep', 'btn-dry-keep', 'btn-primary');
+  island.append(text, undo, keep, run);
+  document.body.append(island);
+  let last = '';
+  function sync() {
+    const on = slot.offsetParent !== null, isDry = !dry.hidden;
+    island.hidden = !on; document.body.classList.toggle('isl-on', on);
+    const msg = isDry ? ($('dry-title')?.textContent + ' · ' + $('dry-sub')?.textContent)
+      : !toast.hidden ? toast.textContent : ($('res-status')?.textContent || 'Ready');
+    const err = !toast.hidden && toast.classList.contains('is-err');
+    const key = [on, isDry, msg, err].join('|');
+    if (key === last) return;
+    last = key; text.textContent = msg;
+    undo.hidden = keep.hidden = !isDry; run.hidden = isDry;
+    island.classList.toggle('dry', isDry); island.classList.toggle('err', err);
+    island.classList.remove('pop'); void island.offsetWidth; island.classList.add('pop');
+  }
+  new MutationObserver(recs => { if (recs.some(r => !island.contains(r.target))) sync(); })
+    .observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+
+  // long-press the island for commands
+  let timer;
+  text.onpointerdown = () => timer = setTimeout(() => {
+    const box = el('div', { id: 'palette', onclick: () => box.remove() });
+    document.querySelectorAll('.mini-btn, #btn-import, #btn-settings-top').forEach(b =>
+      box.append(el('button', { textContent: b.title || b.textContent.trim() || b.ariaLabel, onclick: () => b.click() })));
+    box.append(el('button', { textContent: 'Cancel' }));
+    document.body.append(box);
+  }, 500);
+  text.onpointerup = text.onpointerleave = text.onpointercancel = () => clearTimeout(timer);
+
+  // keyboard focus mode
+  let tall = innerHeight;
+  visualViewport?.addEventListener('resize', () => {
+    tall = Math.max(tall, visualViewport.height);
+    document.body.classList.toggle('kb', visualViewport.height < tall - 150 && document.activeElement?.tagName === 'TEXTAREA');
+  });
+
+  const apply = {
+    theme: v => v === 'classic' ? delete root.dataset.skin : root.dataset.skin = v,
+    pos: v => document.body.dataset.pos = v,
+    clear: v => island.style.setProperty('--a', (100 - v) + '%'),
+    blur: v => island.style.setProperty('--blur', v + 'px'),
+    dim: v => root.style.setProperty('--dim', v / 100)
+  };
+  const box = el('div', { id: 'skin-box' });
+  const row = (label, input) => { const l = el('label', { textContent: label }); l.append(input); box.append(l); return input; };
+  const select = opts => { const s = el('select'); opts.forEach(([v, t]) => s.add(new Option(t, v))); return s; };
+  const range = (min, max) => el('input', { type: 'range', min, max });
+  const controls = {
+    theme: [row('Look', select([['pure', 'Pure Dark'], ['lab', 'Glass Lab'], ['herbal', 'Herbal Paper'], ['liquid', 'Liquid Glass'], ['classic', 'Classic themes']])), 'pure'],
+    pos: [row('Island position', select([['bottom', 'Bottom'], ['left', 'Bottom left'], ['right', 'Bottom right'], ['top', 'Top']])), 'bottom'],
+    clear: [row('Island transparency', range(0, 70)), 10],
+    blur: [row('Blur', range(0, 30)), 16],
+    dim: [row('Background dim', range(35, 80)), 45]
+  };
+  for (const [k, [input, def]] of Object.entries(controls)) {
+    input.value = get(k, def); apply[k](input.value);
+    input.oninput = () => { apply[k](input.value); set(k, input.value); };
+  }
+  const background = url => url ? root.style.setProperty('--img', `url(${url})`) : root.style.removeProperty('--img');
+  const file = row('Liquid Glass photo', el('input', { type: 'file', accept: 'image/*' }));
+  file.onchange = async () => {
+    if (!file.files[0]) return;
+    const img = await createImageBitmap(file.files[0]), k = Math.min(1, 1600 / img.height);
+    const c = el('canvas', { width: img.width * k, height: img.height * k });
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const url = c.toDataURL('image/jpeg', 0.8);
+    background(url); set('img', url);
+    controls.theme[0].value = 'liquid'; controls.theme[0].oninput();
+  };
+  background(get('img', ''));
+  $('view-settings')?.prepend(box);
+  sync();
+})();

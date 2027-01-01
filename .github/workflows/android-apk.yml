@@ -36,6 +36,9 @@ jobs:
             npx cap add android
           fi
 
+      - name: Launcher icon
+        run: npx --yes @capacitor/assets@3.0.5 generate --android --iconBackgroundColor '#000000' --iconBackgroundColorDark '#000000'
+
       - name: Copy native Java plugin & MainActivity
         run: |
           mkdir -p android/app/src/main/java/io/github/tharunstryker/pestle
