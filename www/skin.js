@@ -33,12 +33,16 @@
     else if (!$('btn-back').hidden) $('btn-back').click();
     else window.Capacitor.Plugins.App.exitApp();
   });
-  document.body.append(island);
+  const isle = el('div', { id: 'isle' }), dot = el('i'), said = el('span');
+  isle.setAttribute('role', 'status'); isle.append(dot, said);
+  document.body.append(island, isle);
   let last = '';
   function sync() {
     const on = !$('view-work').hidden, isDry = !dry.hidden && on, note = !on && !toast.hidden;
     const out = document.body.classList.contains('out');
-    island.hidden = !on && !note; island.classList.toggle('note', note); document.body.classList.toggle('isl-on', on);
+    island.hidden = !on;
+    if (note) { said.textContent = toast.textContent; isle.classList.toggle('err', toast.classList.contains('is-err')); dot.textContent = toast.classList.contains('is-err') ? '!' : '✓'; }
+    isle.classList.toggle('open', note); document.body.classList.toggle('isl-on', on);
     if (!on && level()) document.body.classList.remove('out', 'half');
     const count = $('res-body').querySelectorAll('.out-card').length;
     const msg = isDry ? ($('dry-title')?.textContent + ' · ' + $('dry-sub')?.textContent)
@@ -52,7 +56,7 @@
     island.classList.toggle('dry', isDry); island.classList.toggle('err', err);
     island.classList.remove('pop'); void island.offsetWidth; island.classList.add('pop');
   }
-  new MutationObserver(recs => { if (recs.some(r => !island.contains(r.target))) sync(); })
+  new MutationObserver(recs => { if (recs.some(r => !island.contains(r.target) && !isle.contains(r.target))) sync(); })
     .observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class'] });
 
   // long-press the island for commands
