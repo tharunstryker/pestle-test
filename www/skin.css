@@ -44,3 +44,19 @@ body.out #results-handle .handle-bar,body.out #btn-res-expand{display:none}
 .out-card summary span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .out-card .mini-btn{margin:0 12px 8px}
 body.full #island:not(.note),body.out #island:not(.note){bottom:calc(12px + env(safe-area-inset-bottom))}
+
+body.isl-on:not(.half):not(.full):not([data-pos=top]) #view-work{padding-bottom:88px}
+body.half #results-drawer{display:flex;flex-shrink:0}
+#island .isl-out{border:1px solid var(--line);background:var(--card-2);color:var(--ink)}
+#island #isl-text{min-width:60px}
+.out-card summary{list-style:none;align-items:center}
+.out-card summary::before{content:'▸';flex:none;font-size:18px}
+.out-card[open] summary::before{content:'▾'}
+.out-card summary span{flex:1;min-width:0}
+.out-card summary small{flex:none}
+html[data-skin=liquid] .editor-shell,html[data-skin=liquid] .editor-toolbar{background:rgba(16,23,53,.38);backdrop-filter:blur(var(--blur,16px));-webkit-backdrop-filter:blur(var(--blur,16px))}
+html[data-skin=liquid] .editor-gutter{background:transparent}
+html[data-skin=liquid] body.out #results-drawer{background:rgba(16,23,53,.72);backdrop-filter:blur(var(--blur,16px));-webkit-backdrop-filter:blur(var(--blur,16px))}
+#view-history .search-box{flex:none}
+body.half #results-drawer:not([style*=height]){height:50%}
+body.half #res-search-wrap{display:none}

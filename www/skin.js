@@ -9,10 +9,17 @@
   const island = el('div', { id: 'island' }), text = el('div', { id: 'isl-text' });
   const proxy = (label, id, cls) => el('button', { textContent: label, className: 'btn ' + cls, onclick: () => $(id).click() });
   const undo = proxy('Undo', 'btn-dry-undo', 'btn-danger-outline'), keep = proxy('Keep', 'btn-dry-keep', 'btn-primary');
-  const back = el('button', { textContent: 'Editor', className: 'btn btn-primary', hidden: true, onclick: () => show(false) });
-  island.append(text, undo, keep, run, back);
-  const show = v => { document.body.classList.toggle('out', v); document.activeElement?.blur(); sync(); };
-  document.addEventListener('pestle:output', () => show(true));
+  const back = el('button', { textContent: 'Editor', className: 'btn btn-primary', hidden: true, onclick: () => show(0) });
+  const outBtn = el('button', { className: 'btn isl-out', hidden: true, onclick: () => show(2) });
+  island.append(text, undo, keep, outBtn, run, back);
+  const level = () => document.body.classList.contains('out') ? 2 : document.body.classList.contains('half') ? 1 : 0;
+  const show = n => {
+    n = Math.max(0, Math.min(2, n));
+    if (n === 1 && document.body.classList.contains('full')) setFull(false);
+    document.body.classList.toggle('out', n === 2); document.body.classList.toggle('half', n === 1);
+    document.activeElement?.blur(); sync();
+  };
+  document.addEventListener('pestle:output', () => { if (level() !== 1) show(2); });
   const full = el('button', { id: 'btn-full', textContent: '⤢', ariaLabel: 'Full screen editor' });
   const setFull = v => { document.body.classList.toggle('full', v); full.textContent = v ? '✕' : '⤢'; full.ariaLabel = v ? 'Exit full screen' : 'Full screen editor'; sync(); };
   full.onclick = () => setFull(!document.body.classList.contains('full'));
@@ -21,7 +28,7 @@
     const pal = $('palette');
     if (pal) pal.remove();
     else if (!$('sheet-backdrop').hidden) $('sheet-close').click();
-    else if (document.body.classList.contains('out')) show(false);
+    else if (level()) show(0);
     else if (document.body.classList.contains('full')) setFull(false);
     else if (!$('btn-back').hidden) $('btn-back').click();
     else window.Capacitor.Plugins.App.exitApp();
@@ -32,14 +39,16 @@
     const on = !$('view-work').hidden, isDry = !dry.hidden && on, note = !on && !toast.hidden;
     const out = document.body.classList.contains('out');
     island.hidden = !on && !note; island.classList.toggle('note', note); document.body.classList.toggle('isl-on', on);
-    if (!on && document.body.classList.contains('out')) document.body.classList.remove('out');
+    if (!on && level()) document.body.classList.remove('out', 'half');
+    const count = $('res-body').querySelectorAll('.out-card').length;
     const msg = isDry ? ($('dry-title')?.textContent + ' · ' + $('dry-sub')?.textContent)
       : !toast.hidden ? toast.textContent : ($('res-status')?.textContent || 'Ready');
     const err = !toast.hidden && toast.classList.contains('is-err');
-    const key = [on, note, out, isDry, msg, err].join('|');
+    const key = [on, note, out, count, isDry, msg, err].join('|');
     if (key === last) return;
     last = key; text.textContent = msg;
     undo.hidden = keep.hidden = !isDry; run.hidden = isDry || out || note; back.hidden = !out || isDry || note;
+    outBtn.hidden = !count || out || isDry || note; outBtn.textContent = `Output · ${count}`;
     island.classList.toggle('dry', isDry); island.classList.toggle('err', err);
     island.classList.remove('pop'); void island.offsetWidth; island.classList.add('pop');
   }
@@ -62,9 +71,9 @@
     clearTimeout(timer);
     if (y0 === null || island.classList.contains('note')) return;
     const dy = e.clientY - y0; y0 = null;
-    if (dy < -30) show(true);
-    else if (dy > 30) show(false);
-    else if (Date.now() - tap < 350) { tap = 0; show(!document.body.classList.contains('out')); }
+    if (dy < -30) show(level() + 1);
+    else if (dy > 30) show(level() - 1);
+    else if (Date.now() - tap < 350) { tap = 0; show(level() === 2 ? 0 : 2); }
     else tap = Date.now();
   };
 
