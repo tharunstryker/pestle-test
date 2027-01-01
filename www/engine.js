@@ -49,10 +49,14 @@
   }
 
   function splitStatements(sql) {
-    const parts = sql.match(/--[^\n]*|\/\*[\s\S]*?\*\/|'(?:[^']|'')*'|"(?:[^"]|"")*"|`[^`]*`|\[[^\]]*\]|;|[\s\S]/g) || [];
+    const parts = sql.match(/--[^\n]*|\/\*[\s\S]*?\*\/|'(?:[^']|'')*'|"(?:[^"]|"")*"|`[^`]*`|\[[^\]]*\]|;|\w+|[\s\S]/g) || [];
     const out = [''];
+    let depth = 0, body = false;
     for (const p of parts) {
-      if (p === ';') out.push('');
+      const trigger = /^\s*create\s+(temp\s+|temporary\s+)?trigger\b/i.test(out[out.length - 1]);
+      if (trigger && /^(begin|case)$/i.test(p)) { depth++; body = body || /^begin$/i.test(p); }
+      if (trigger && /^end$/i.test(p)) depth--;
+      if (p === ';' && (!trigger || (body && depth === 0))) { out.push(''); depth = 0; body = false; }
       else out[out.length - 1] += (p.startsWith('--') || p.startsWith('/*')) ? ' ' : p;
     }
     return out.map(s => s.trim()).filter(Boolean);

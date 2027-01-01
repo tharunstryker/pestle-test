@@ -331,6 +331,8 @@
       const nameIn = el('input');
       nameIn.placeholder = 'e.g. imported_db';
       f1.append(nameIn);
+      const hint = el('small', 'Use 1-40 letters, numbers, - or _', 'muted-text');
+      f1.append(hint);
 
       const f2 = el('div', null, 'field');
       f2.append(el('label', 'Source file type'));
@@ -362,6 +364,12 @@
         toast(`Imported "${name}" onto your shelf.`, 'ok');
       });
       actions.append(cancel, go);
+      go.disabled = true;
+      nameIn.oninput = () => {
+        nameIn.value = nameIn.value.replace(/\s+/g, '_');
+        go.disabled = !/^[A-Za-z0-9_-]{1,40}$/.test(nameIn.value);
+        hint.hidden = !go.disabled;
+      };
       body.append(f1, f2, f3, actions);
     });
   };
@@ -476,6 +484,8 @@
     await P.close();
     state.currentJar = null;
     state.pendingDryRun = false;
+    $('res-body').replaceChildren();
+    $('res-status').textContent = 'Ready';
     await loadShelf();
     setView('shelf');
   }
@@ -868,7 +878,8 @@
         snapshotLabel: snapLabel || statements[0].slice(0, 48)
       });
       state.lastResults = res.results || [];
-      renderResults(state.lastResults, res.changed, res.elapsedMs);
+      renderResults(state.lastResults, res.changed, res.elapsedMs, rawSql);
+      document.dispatchEvent(new Event('pestle:output'));
 
       if (hold) {
         state.pendingDryRun = true;
@@ -885,6 +896,9 @@
 
       pushHistory(rawSql, res.elapsedMs, res.results?.[0]?.total ?? res.changed);
       return res;
+    } catch (err) {
+      $('res-status').textContent = 'Error';
+      throw err;
     } finally {
       state.busy = false;
     }
@@ -898,6 +912,8 @@
 
   async function settleDryRun(keep) {
     await P.finish({ keep });
+    $('res-body').querySelector('summary span')?.append(keep ? ' · kept' : ' · undone');
+    $('res-status').textContent = keep ? 'Kept' : 'Undone';
     state.pendingDryRun = false;
     $('dry-banner').hidden = true;
     $('btn-run').disabled = false;
@@ -910,9 +926,22 @@
   $('btn-dry-undo').onclick = safe(() => settleDryRun(false));
 
   // ==================== DRAGGABLE RESULTS DRAWER ====================
-  function renderResults(results, changed, elapsedMs) {
-    const body = $('res-body');
-    body.replaceChildren();
+  function renderResults(results, changed, elapsedMs, sql = '') {
+    const list = $('res-body');
+    if (!results.length && changed == null) {
+      list.replaceChildren(el('div', 'Run a query to see its output here.', 'res-placeholder'));
+      $('res-status').textContent = 'Ready'; $('res-count').hidden = true; $('res-time').hidden = true; $('res-search-wrap').hidden = true;
+      return;
+    }
+    list.querySelector(':scope > .res-placeholder')?.remove();
+    list.querySelectorAll('details').forEach(d => { d.open = false; });
+    const body = el('details', null, 'out-card');
+    body.open = true;
+    const head = el('summary');
+    head.append(el('span', sql.trim().replace(/\s+/g, ' ').slice(0, 60)), el('small', results.length ? `${results[0].total} rows · ${elapsedMs} ms` : `${changed} changed · ${elapsedMs} ms`));
+    body.append(head);
+    list.prepend(body);
+    while (list.children.length > 10) list.lastChild.remove();
     $('res-time').hidden = !elapsedMs;
     if (elapsedMs) $('res-time').textContent = `${elapsedMs} ms`;
 
@@ -929,7 +958,7 @@
     $('res-status').textContent = results.length > 1 ? `${results.length} result sets` : 'Results';
     $('res-count').hidden = false;
     $('res-count').textContent = first.truncated ? `${first.rows.length} / ${first.total} rows` : `${first.total} rows`;
-    $('btn-res-export').hidden = false;
+    $('btn-res-export').hidden = true;
     $('res-search-wrap').hidden = false;
     $('res-search').value = '';
 
@@ -971,7 +1000,9 @@
       thead.append(trH);
       table.append(thead, tbody);
       fillRows();
-      body.append(table);
+      const save = el('button', 'Export this table', 'mini-btn');
+      save.onclick = () => openExportDataSheet('query_result', res.columns, res.rows);
+      body.append(save, table);
     });
   }
 
@@ -982,11 +1013,7 @@
     });
   };
 
-  $('btn-res-export').onclick = () => {
-    if (!state.lastResults.length) return;
-    const r = state.lastResults[0];
-    openExportDataSheet('query_result', r.columns, r.rows);
-  };
+  $('btn-res-export').hidden = true;
 
   // Draggable Results Handle
   (() => {
@@ -1787,7 +1814,7 @@
     });
   }
 
-  // ==================== FILES (PPSSPP FOLDER + ZARCHIVER BROWSER) ====================
+  // ==================== FILES (WORKSPACE FOLDER + BROWSER) ====================
   async function loadFilesView() {
     state.folder = await P.getFolder().catch(() => ({ configured: false }));
     $('files-setup').hidden = state.folder.configured;

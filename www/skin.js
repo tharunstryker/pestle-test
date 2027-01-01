@@ -9,19 +9,37 @@
   const island = el('div', { id: 'island' }), text = el('div', { id: 'isl-text' });
   const proxy = (label, id, cls) => el('button', { textContent: label, className: 'btn ' + cls, onclick: () => $(id).click() });
   const undo = proxy('Undo', 'btn-dry-undo', 'btn-danger-outline'), keep = proxy('Keep', 'btn-dry-keep', 'btn-primary');
-  island.append(text, undo, keep, run);
+  const back = el('button', { textContent: 'Editor', className: 'btn btn-primary', hidden: true, onclick: () => show(false) });
+  island.append(text, undo, keep, run, back);
+  const show = v => { document.body.classList.toggle('out', v); document.activeElement?.blur(); sync(); };
+  document.addEventListener('pestle:output', () => show(true));
+  const full = el('button', { id: 'btn-full', textContent: '⤢', ariaLabel: 'Full screen editor' });
+  const setFull = v => { document.body.classList.toggle('full', v); full.textContent = v ? '✕' : '⤢'; full.ariaLabel = v ? 'Exit full screen' : 'Full screen editor'; sync(); };
+  full.onclick = () => setFull(!document.body.classList.contains('full'));
+  document.querySelector('.editor-shell').append(full);
+  window.Capacitor?.Plugins?.App?.addListener('backButton', () => {
+    const pal = $('palette');
+    if (pal) pal.remove();
+    else if (!$('sheet-backdrop').hidden) $('sheet-close').click();
+    else if (document.body.classList.contains('out')) show(false);
+    else if (document.body.classList.contains('full')) setFull(false);
+    else if (!$('btn-back').hidden) $('btn-back').click();
+    else window.Capacitor.Plugins.App.exitApp();
+  });
   document.body.append(island);
   let last = '';
   function sync() {
-    const on = slot.offsetParent !== null, isDry = !dry.hidden;
-    island.hidden = !on; document.body.classList.toggle('isl-on', on);
+    const on = !$('view-work').hidden, isDry = !dry.hidden && on, note = !on && !toast.hidden;
+    const out = document.body.classList.contains('out');
+    island.hidden = !on && !note; island.classList.toggle('note', note); document.body.classList.toggle('isl-on', on);
+    if (!on && document.body.classList.contains('out')) document.body.classList.remove('out');
     const msg = isDry ? ($('dry-title')?.textContent + ' · ' + $('dry-sub')?.textContent)
       : !toast.hidden ? toast.textContent : ($('res-status')?.textContent || 'Ready');
     const err = !toast.hidden && toast.classList.contains('is-err');
-    const key = [on, isDry, msg, err].join('|');
+    const key = [on, note, out, isDry, msg, err].join('|');
     if (key === last) return;
     last = key; text.textContent = msg;
-    undo.hidden = keep.hidden = !isDry; run.hidden = isDry;
+    undo.hidden = keep.hidden = !isDry; run.hidden = isDry || out || note; back.hidden = !out || isDry || note;
     island.classList.toggle('dry', isDry); island.classList.toggle('err', err);
     island.classList.remove('pop'); void island.offsetWidth; island.classList.add('pop');
   }
@@ -30,14 +48,25 @@
 
   // long-press the island for commands
   let timer;
-  text.onpointerdown = () => timer = setTimeout(() => {
+  let y0 = null, tap = 0;
+  text.onpointerdown = e => { y0 = e.clientY; text.setPointerCapture(e.pointerId); timer = setTimeout(() => {
+    y0 = null;
     const box = el('div', { id: 'palette', onclick: () => box.remove() });
     ['btn-ed-undo', 'btn-ed-redo', 'btn-ed-format', 'btn-ed-snippets', 'btn-ed-save', 'btn-ed-clear', 'btn-import-data', 'btn-res-export', 'btn-res-expand', 'btn-settings-top'].map($).filter(b => b && !b.hidden).forEach(b =>
       box.append(el('button', { textContent: b.title || b.textContent.trim() || b.ariaLabel, onclick: () => b.click() })));
     box.append(el('button', { textContent: 'Cancel' }));
     document.body.append(box);
-  }, 500);
-  text.onpointerup = text.onpointerleave = text.onpointercancel = () => clearTimeout(timer);
+  }, 500); };
+  text.onpointercancel = () => { clearTimeout(timer); y0 = null; };
+  text.onpointerup = e => {
+    clearTimeout(timer);
+    if (y0 === null || island.classList.contains('note')) return;
+    const dy = e.clientY - y0; y0 = null;
+    if (dy < -30) show(true);
+    else if (dy > 30) show(false);
+    else if (Date.now() - tap < 350) { tap = 0; show(!document.body.classList.contains('out')); }
+    else tap = Date.now();
+  };
 
   // keyboard focus mode
   let tall = innerHeight;

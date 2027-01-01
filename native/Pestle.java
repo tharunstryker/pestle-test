@@ -345,10 +345,11 @@ public class Pestle extends Plugin {
                 boolean autoSnapshot = call.getBoolean("autoSnapshot", false);
                 String snapLabel = call.getString("snapshotLabel", "Auto snapshot");
 
-                if (hold && autoSnapshot && openJarName != null) {
+                if (autoSnapshot && openJarName != null) {
                     try {
                         saveSnapshotInternal(openJarName, snapLabel);
-                    } catch (Exception ignored) {
+                    } catch (Exception e) {
+                        throw new Exception("Snapshot failed, nothing was changed: " + e.getMessage());
                     }
                 }
 
@@ -552,16 +553,21 @@ public class Pestle extends Plugin {
                 File snapFile = new File(sdir, id + ".db");
                 if (!snapFile.exists()) throw new Exception("Snapshot file not found.");
                 String savedPw = openPassword;
-                boolean wasOpen = name.equals(openJarName);
-                if (wasOpen) shut();
+                if (!name.equals(openJarName) || savedPw == null) throw new Exception("Open the database before restoring.");
+                try {
+                    verifyEncryptedPassword(snapFile, savedPw);
+                } catch (Exception e) {
+                    throw new Exception("This snapshot uses an older password. Nothing was changed.");
+                }
                 File target = jarFile(name);
-                // Save a safety backup before overwriting
+                File staged = new File(getContext().getCacheDir(), "restore_staged.db");
+                copyFile(snapFile, staged);
+                shut();
                 try {
                     saveSnapshotInternal(name, "Before restore");
-                } catch (Exception ignored) {
-                }
-                copyFile(snapFile, target);
-                if (wasOpen && savedPw != null) {
+                    copyFile(staged, target);
+                } finally {
+                    staged.delete();
                     synchronized (this) {
                         db = openSqlCipher(target, savedPw);
                         openJarName = name;
@@ -901,7 +907,7 @@ public class Pestle extends Plugin {
         });
     }
 
-    // ==================== PPSSPP-STYLE FOLDER & ZARCHIVER FILES ====================
+    // ==================== WORKSPACE FOLDER & FILES ====================
 
     @PluginMethod
     public void pickFolder(PluginCall call) {
