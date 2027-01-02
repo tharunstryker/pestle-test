@@ -20,7 +20,9 @@
     for (const [name, original] of controls) {
       const copy = original.cloneNode(true);
       copy.value = original.value;
-      copy.oninput = () => { original.value = copy.value; original.oninput(); };
+      copy.hidden = false;
+      delete copy.dataset.seg;
+      copy.oninput = () => { original.value = copy.value; original.oninput(); original.dispatchEvent(new Event('paint')); };
       sheet.append(el('label', {}, name, copy));
     }
     sheet.append(el('div', { className: 'cmds' }, ...commands.map(b => el('button', { textContent: b.title || b.textContent.trim() || b.ariaLabel, onclick: () => { box.remove(); b.click(); } }))));

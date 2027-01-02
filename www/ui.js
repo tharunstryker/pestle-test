@@ -2,36 +2,44 @@
   const $ = id => document.getElementById(id), box = $('skin-box');
   const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
   const look = box.querySelector('select');
-  const THEMES = [['Ink', '#101a17', '#f0b65c', 0], ['Obsidian', '#0a0c0d', '#52d0a0', 1], ['Paper', '#f3f5f4', '#136a58', 2], ['Nord', '#1d2330', '#88bfd0', 3], ['Amber', '#1a1610', '#f59e0b', 4],
-    ['Dark', '#000', '#a8ff60', 'pure'], ['Lab', '#0e2228', '#5ff0c0', 'lab'], ['Herbal', '#f4eee2', '#3f6b45', 'herbal'], ['Glass', '#8a7d74', '#101735', 'liquid']];
-  const grid = el('div', { className: 'tiles' });
-  let classic = 0;
-  try { classic = Math.max(0, ['ink', 'obsidian', 'paper', 'nord', 'amber'].indexOf(localStorage.getItem('p_theme'))); } catch { classic = 0; }
-  const choose = id => {
-    const old = typeof id === 'number';
-    look.value = old ? 'classic' : id;
-    look.oninput();
-    if (old) { classic = id; $('theme-grid').children[id]?.click(); }
-    mark();
-  };
-  const tiles = THEMES.map(([name, base, accent, id]) => {
+  const LOOKS = [['pure', 'Pure Dark'], ['lab', 'Glass Lab'], ['herbal', 'Herbal Paper'], ['liquid', 'Liquid Glass']];
+  const PALETTES = [['', 'Default', '#8886', '#ccc'], ['ink', 'Ink', '#101a17', '#f0b65c'], ['obsidian', 'Obsidian', '#0a0c0d', '#52d0a0'], ['paper', 'Paper', '#f3f5f4', '#136a58'], ['nord', 'Nord', '#1d2330', '#88bfd0'], ['amber', 'Amber', '#1a1610', '#f59e0b']];
+  const root = document.documentElement;
+  const read = k => { try { return localStorage.getItem(k); } catch { return null; } };
+  const write = (k, v) => { try { localStorage.setItem(k, v); } catch { return false; } return true; };
+  let pal = read('ui.pal') || '';
+  const setPalette = id => { pal = id; write('ui.pal', id); id ? root.dataset.pal = id : delete root.dataset.pal; mark(); };
+  const setLook = id => { look.value = id; look.oninput(); mark(); };
+  const looks = el('div', { className: 'looks' }), colours = el('div', { className: 'tiles' });
+  const lookCards = LOOKS.map(([id, name]) => {
+    const preview = el('span', { className: 'prev prev-' + id }, el('i'), el('i'), el('b', {}, el('em')));
+    const card = el('button', { className: 'look', onclick: () => setLook(id) }, preview, name);
+    looks.append(card);
+    return card;
+  });
+  const colourTiles = PALETTES.map(([id, name, base, accent]) => {
     const dot = el('i');
     dot.style.background = `linear-gradient(135deg, ${base} 55%, ${accent} 55%)`;
-    const b = el('button', { className: 'tile', onclick: () => choose(id) }, dot, name);
-    grid.append(b);
-    return b;
+    const tile = el('button', { className: 'tile', onclick: () => setPalette(id) }, dot, name);
+    colours.append(tile);
+    return tile;
   });
   function mark() {
-    const current = look.value === 'classic' ? classic : look.value;
-    tiles.forEach((b, i) => b.setAttribute('aria-pressed', THEMES[i][3] === current));
+    lookCards.forEach((b, i) => b.setAttribute('aria-pressed', LOOKS[i][0] === look.value));
+    colourTiles.forEach((b, i) => b.setAttribute('aria-pressed', PALETTES[i][0] === pal));
     for (const label of box.querySelectorAll('label')) {
-      if (/Blur|Background dim|photo/.test(label.textContent)) label.hidden = look.value !== 'liquid';
+      if (/Background dim|photo/.test(label.textContent)) label.hidden = look.value !== 'liquid';
     }
   }
   look.closest('label').hidden = true;
-  box.prepend(el('div', { className: 'group-title', textContent: 'Theme' }), grid);
+  box.prepend(el('div', { className: 'group-title', textContent: 'Look' }), looks, el('div', { className: 'group-title', textContent: 'Colours' }), colours);
   box.before(el('h1', { className: 'big-title', textContent: 'Settings' }));
-  mark();
+  if (look.value === 'classic') {
+    look.value = 'pure';
+    look.oninput();
+    pal = read('p_theme') || 'ink';
+  }
+  setPalette(pal);
 
   // segmented buttons instead of the system drop-down list
   function segment(select) {
@@ -48,6 +56,7 @@
       } }));
     }
     select.hidden = true;
+    select.addEventListener('paint', paint);
     select.closest('label').classList.add('stack');
     select.after(bar);
     paint();

@@ -101,7 +101,7 @@
     pos: [row('Island position', select([['bottom', 'Bottom'], ['left', 'Bottom left'], ['right', 'Bottom right'], ['top', 'Top']])), 'bottom'],
     clear: [row('Island transparency', range(0, 70)), 10],
     blur: [row('Blur', range(0, 30)), 16],
-    dim: [row('Background dim', range(35, 80)), 45]
+    dim: [row('Background dim', range(0, 80)), 45]
   };
   for (const [k, [input, def]] of Object.entries(controls)) {
     input.value = get(k, def); if (!input.value) input.value = def; apply[k](input.value);
