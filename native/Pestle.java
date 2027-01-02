@@ -628,6 +628,31 @@ public class Pestle extends Plugin {
         return kg.generateKey();
     }
 
+    private void initBio(Cipher cipher, int mode, byte[] iv) throws Exception {
+        try {
+            if (iv == null) cipher.init(mode, getOrCreateBioKey());
+            else cipher.init(mode, getOrCreateBioKey(), new GCMParameterSpec(128, iv));
+        } catch (android.security.keystore.KeyPermanentlyInvalidatedException e) {
+            KeyStore ks = KeyStore.getInstance(ANDROID_KEYSTORE);
+            ks.load(null);
+            ks.deleteEntry(KEY_ALIAS);
+            bioPrefs().edit().clear().apply();
+            if (iv != null) throw new Exception("Your fingerprints changed. Use the password, then turn fingerprint on again.");
+            cipher.init(mode, getOrCreateBioKey());
+        }
+    }
+
+    @PluginMethod
+    public void setSecure(PluginCall call) {
+        boolean on = call.getBoolean("on", false);
+        getActivity().runOnUiThread(() -> {
+            int flag = android.view.WindowManager.LayoutParams.FLAG_SECURE;
+            if (on) getActivity().getWindow().addFlags(flag);
+            else getActivity().getWindow().clearFlags(flag);
+            call.resolve();
+        });
+    }
+
     @PluginMethod
     public void biometricStatus(PluginCall call) {
         int res = BiometricManager.from(getContext()).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG);
@@ -645,7 +670,7 @@ public class Pestle extends Plugin {
         getActivity().runOnUiThread(() -> {
             try {
                 Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-                cipher.init(Cipher.ENCRYPT_MODE, getOrCreateBioKey());
+                initBio(cipher, Cipher.ENCRYPT_MODE, null);
                 BiometricPrompt prompt = new BiometricPrompt(
                     (FragmentActivity) getActivity(),
                     ContextCompat.getMainExecutor(getContext()),
@@ -711,7 +736,7 @@ public class Pestle extends Plugin {
                 byte[] iv = Base64.decode(ivB64, Base64.NO_WRAP);
                 byte[] ct = Base64.decode(ctB64, Base64.NO_WRAP);
                 Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-                cipher.init(Cipher.DECRYPT_MODE, getOrCreateBioKey(), new GCMParameterSpec(128, iv));
+                initBio(cipher, Cipher.DECRYPT_MODE, iv);
                 BiometricPrompt prompt = new BiometricPrompt(
                     (FragmentActivity) getActivity(),
                     ContextCompat.getMainExecutor(getContext()),

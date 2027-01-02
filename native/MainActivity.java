@@ -15,7 +15,10 @@ public class MainActivity extends BridgeActivity {
         if (w != null) {
             WindowCompat.setDecorFitsSystemWindows(w, true);
             w.setStatusBarColor(Color.parseColor("#0F1916"));
-            w.setNavigationBarColor(Color.parseColor("#0F1916"));
+            w.setNavigationBarColor(Color.parseColor("#000000"));
+            w.setStatusBarColor(Color.parseColor("#000000"));
+            w.getDecorView().setBackgroundColor(Color.BLACK);
+            WindowCompat.getInsetsController(w, w.getDecorView()).setAppearanceLightStatusBars(false);
         }
     }
 }

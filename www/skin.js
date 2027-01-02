@@ -53,7 +53,7 @@
     last = key; text.textContent = msg;
     undo.hidden = keep.hidden = !isDry; run.hidden = isDry || out || note; back.hidden = !out || isDry || note;
     outBtn.hidden = !count || out || isDry || note; outBtn.textContent = `Output · ${count}`;
-    island.classList.toggle('dry', isDry); island.classList.toggle('err', err);
+    island.classList.toggle('dry', isDry); island.classList.toggle('busy', msg === 'Running...'); island.classList.toggle('err', err);
     island.classList.remove('pop'); void island.offsetWidth; island.classList.add('pop');
   }
   new MutationObserver(recs => { if (recs.some(r => !island.contains(r.target) && !isle.contains(r.target))) sync(); })
@@ -64,11 +64,8 @@
   let y0 = null, tap = 0;
   text.onpointerdown = e => { y0 = e.clientY; text.setPointerCapture(e.pointerId); timer = setTimeout(() => {
     y0 = null;
-    const box = el('div', { id: 'palette', onclick: () => box.remove() });
-    ['btn-ed-undo', 'btn-ed-redo', 'btn-ed-format', 'btn-ed-snippets', 'btn-ed-save', 'btn-ed-clear', 'btn-import-data', 'btn-res-export', 'btn-res-expand', 'btn-settings-top'].map($).filter(b => b && !b.hidden).forEach(b =>
-      box.append(el('button', { textContent: b.title || b.textContent.trim() || b.ariaLabel, onclick: () => b.click() })));
-    box.append(el('button', { textContent: 'Cancel' }));
-    document.body.append(box);
+    window.pestleSheet(['btn-ed-undo', 'btn-ed-redo', 'btn-ed-format', 'btn-ed-snippets', 'btn-ed-save', 'btn-ed-clear', 'btn-import-data', 'btn-settings-top'].map($).filter(b => b && !b.hidden),
+      [['Position', controls.pos[0]], ['Transparency', controls.clear[0]], ['Blur', controls.blur[0]]]);
   }, 500); };
   text.onpointercancel = () => { clearTimeout(timer); y0 = null; };
   text.onpointerup = e => {
@@ -100,14 +97,14 @@
   const select = opts => { const s = el('select'); opts.forEach(([v, t]) => s.add(new Option(t, v))); return s; };
   const range = (min, max) => el('input', { type: 'range', min, max });
   const controls = {
-    theme: [row('Look', select([['pure', 'Pure Dark'], ['lab', 'Glass Lab'], ['herbal', 'Herbal Paper'], ['liquid', 'Liquid Glass'], ['classic', 'Classic themes']])), 'pure'],
+    theme: [row('Look', select([['pure', 'Pure Dark'], ['lab', 'Glass Lab'], ['herbal', 'Herbal Paper'], ['liquid', 'Liquid Glass']])), 'pure'],
     pos: [row('Island position', select([['bottom', 'Bottom'], ['left', 'Bottom left'], ['right', 'Bottom right'], ['top', 'Top']])), 'bottom'],
     clear: [row('Island transparency', range(0, 70)), 10],
     blur: [row('Blur', range(0, 30)), 16],
     dim: [row('Background dim', range(35, 80)), 45]
   };
   for (const [k, [input, def]] of Object.entries(controls)) {
-    input.value = get(k, def); apply[k](input.value);
+    input.value = get(k, def); if (!input.value) input.value = def; apply[k](input.value);
     input.oninput = () => { apply[k](input.value); set(k, input.value); };
   }
   const background = url => url ? root.style.setProperty('--img', `url(${url})`) : root.style.removeProperty('--img');

@@ -27,6 +27,15 @@ jobs:
         uses: actions/cache@v4
         with: { path: ~/.android/debug.keystore, key: pestle-debug-key }
 
+      - name: Use the permanent debug key if the secret exists
+        env:
+          KS: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS" ]; then
+            mkdir -p ~/.android
+            echo "$KS" | base64 -d > ~/.android/debug.keystore
+          fi
+
       - name: Install dependencies
         run: npm install
 
