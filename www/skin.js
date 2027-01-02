@@ -97,7 +97,7 @@
   const select = opts => { const s = el('select'); opts.forEach(([v, t]) => s.add(new Option(t, v))); return s; };
   const range = (min, max) => el('input', { type: 'range', min, max });
   const controls = {
-    theme: [row('Look', select([['pure', 'Pure Dark'], ['lab', 'Glass Lab'], ['herbal', 'Herbal Paper'], ['liquid', 'Liquid Glass']])), 'pure'],
+    theme: [row('Look', select([['pure', 'Pure Dark'], ['lab', 'Glass Lab'], ['herbal', 'Herbal Paper'], ['liquid', 'Liquid Glass'], ['classic', 'Classic: Ink, Nord…']])), 'pure'],
     pos: [row('Island position', select([['bottom', 'Bottom'], ['left', 'Bottom left'], ['right', 'Bottom right'], ['top', 'Top']])), 'bottom'],
     clear: [row('Island transparency', range(0, 70)), 10],
     blur: [row('Blur', range(0, 30)), 16],

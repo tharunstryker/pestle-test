@@ -80,7 +80,7 @@
   let lastImg = null, light = false;
   function tone() {
     const url = root.style.getPropertyValue('--img').replace(/^url\(["']?|["']?\)$/g, '');
-    const apply = () => { light && url ? root.dataset.tone = 'light' : delete root.dataset.tone; };
+    const apply = () => { const pick = get('tone', 'auto'); url && (pick === 'dark' || (pick === 'auto' && light)) ? root.dataset.tone = 'light' : delete root.dataset.tone; };
     if (url === lastImg) return apply();
     lastImg = url; light = false; apply();
     if (!url) return;
@@ -95,6 +95,7 @@
     };
     img.src = url;
   }
+  $('skin-box')?.append(el('label', {}, 'Glass text colour', picker([['auto', 'Auto'], ['white', 'White'], ['dark', 'Dark']], get('tone', 'auto'), v => { set('tone', v); tone(); })));
   new MutationObserver(tone).observe(root, { attributes: true, attributeFilter: ['style'] });
   tone(); islandTip();
 })();
