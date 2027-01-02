@@ -1169,6 +1169,7 @@
     const cols = state.schema.columnsByTable[tbl] || [];
     ex.columns = cols;
     ex.pkCol = cols.find(c => c.pk)?.name || cols[0]?.name || null;
+    ex.safeKey = cols.filter(c => c.pk).length === 1;
 
     // Detect categorical filter chip column on table load
     if (!ex.chipCol || !cols.some(c => c.name === ex.chipCol)) {
@@ -1369,7 +1370,8 @@
       const actions = el('div', null, 'sheet-actions');
       const delBtn = el('button', 'Delete row', 'btn btn-danger-outline');
       delBtn.onclick = safe(async () => {
-        const sql = `DELETE FROM ${E.quoteIdent(ex.table)} WHERE ${E.quoteIdent(pkCol)} = ${E.sqlLiteral(pkVal)};`;
+        const where = ex.safeKey ? `${E.quoteIdent(pkCol)} = ${E.sqlLiteral(pkVal)}` : colNames.map(c => inputs[c].orig === null ? `${E.quoteIdent(c)} IS NULL` : `${E.quoteIdent(c)} = ${E.sqlLiteral(inputs[c].orig)}`).join(' AND ');
+        const sql = `DELETE FROM ${E.quoteIdent(ex.table)} WHERE ${where};`;
         close();
         setView('work');
         await executeSQL(sql, true, `Delete row from ${ex.table}`);
@@ -1386,7 +1388,8 @@
           }
         }
         if (!sets.length) { close(); return toast('No changes made.'); }
-        const sql = `UPDATE ${E.quoteIdent(ex.table)} SET ${sets.join(', ')} WHERE ${E.quoteIdent(pkCol)} = ${E.sqlLiteral(pkVal)};`;
+        const where = ex.safeKey ? `${E.quoteIdent(pkCol)} = ${E.sqlLiteral(pkVal)}` : colNames.map(c => inputs[c].orig === null ? `${E.quoteIdent(c)} IS NULL` : `${E.quoteIdent(c)} = ${E.sqlLiteral(inputs[c].orig)}`).join(' AND ');
+        const sql = `UPDATE ${E.quoteIdent(ex.table)} SET ${sets.join(', ')} WHERE ${where};`;
         close();
         setView('work');
         await executeSQL(sql, true, `Edit row in ${ex.table}`);
@@ -1485,6 +1488,7 @@
   $('btn-bulk-delete').onclick = safe(async () => {
     const ex = state.explore;
     if (!ex.selectedRowIds.size || !ex.pkCol) return;
+    if (!ex.safeKey) return toast('No single primary key: delete these rows one at a time.', true);
     const vals = [...ex.selectedRowIds].map(E.sqlLiteral).join(', ');
     const sql = `DELETE FROM ${E.quoteIdent(ex.table)} WHERE ${E.quoteIdent(ex.pkCol)} IN (${vals});`;
     ex.selectedRowIds.clear();

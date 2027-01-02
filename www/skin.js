@@ -25,7 +25,7 @@
   full.onclick = () => setFull(!document.body.classList.contains('full'));
   document.querySelector('.editor-shell').append(full);
   window.Capacitor?.Plugins?.App?.addListener('backButton', () => {
-    const pal = $('palette');
+    const pal = $('palette') || document.querySelector('.veil');
     if (pal) pal.remove();
     else if (!$('sheet-backdrop').hidden) $('sheet-close').click();
     else if (level()) show(0);

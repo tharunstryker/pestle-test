@@ -16,15 +16,9 @@ body[data-size=L] #island:not(.dry){width:min(97vw,460px);padding:12px 12px 12px
 .alert-row button{min-height:52px;border:0;background:none;color:#64a8ff;font:inherit}.alert-row button+button{border-left:1px solid #ffffff26}.alert-row .strong{font-weight:700}
 .sec{display:flex;flex-direction:column;gap:8px}#set-bio-row[hidden],#set-bio-row.no-jar{display:none!important}
 html[data-skin] .theme-grid{display:none!important}
-html[data-skin=liquid][data-tone=light]{--bg:#e9e9f1;--bg-elev:rgba(255,255,255,.45);--card:rgba(255,255,255,.55);--card-2:rgba(255,255,255,.75);--line:rgba(0,0,0,.18);--ink:#101322;--ink-muted:#363c55;--accent:#101735;--accent-ink:#fff;--isl:#fff;--tok-kw:#1d4ed8;--tok-str:#8a4308;--tok-fn:#0b5f66;--tok-num:#6d28d9}
-html[data-skin=liquid][data-tone=light] body{background:linear-gradient(rgba(255,255,255,var(--dim,.45)),rgba(255,255,255,var(--dim,.45))),var(--img) center/cover fixed}
-html[data-skin=liquid][data-tone=light] .editor-shell,html[data-skin=liquid][data-tone=light] .editor-toolbar{background:rgba(255,255,255,.4)}
-html[data-skin=liquid][data-tone=light] body.out #results-drawer{background:rgba(240,240,248,.82)}
 #skin-box label:has(select){display:flex;justify-content:space-between;align-items:center;gap:12px}
 body[data-pos=top].full #island,body[data-pos=top].out #island{top:calc(8px + env(safe-area-inset-top));bottom:auto}
 body[data-pos=top].full .editor-shell{padding-top:84px}body[data-pos=top].full #btn-full{top:auto;bottom:16px}
 body[data-pos=top].out #results-drawer{padding-top:calc(84px + env(safe-area-inset-top))}
 body.out #view-work>:not(#results-drawer){visibility:hidden}
 html[data-skin=liquid] body.out #results-drawer{background:rgba(16,23,53,.34);backdrop-filter:blur(max(var(--blur,16px),14px));-webkit-backdrop-filter:blur(max(var(--blur,16px),14px))}
-html[data-skin=liquid][data-tone=light] body.out #results-drawer{background:rgba(255,255,255,.32)}
-html[data-skin=liquid][data-tone=light] .editor-shell,html[data-skin=liquid][data-tone=light] .editor-toolbar{background:rgba(255,255,255,.28)}

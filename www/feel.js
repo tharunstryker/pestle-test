@@ -65,11 +65,12 @@
   new MutationObserver(bioShow).observe(bio, { attributes: true, attributeFilter: ['hidden'] });
   bioShow();
 
-  let left = 0;
+  let left = 0, picked = 0;
+  document.addEventListener('click', e => { if (e.target.closest('input[type=file], #btn-shelf-folder, #btn-shelf-import, #sheet-body button, .sheet-ios button')) picked = Date.now(); }, true);
   document.addEventListener('visibilitychange', async () => {
     if (document.hidden) { left = Date.now(); return; }
     const limit = Number(get('lock', '60')) * 1000;
-    if (!limit || !left || Date.now() - left < limit) return;
+    if (!limit || !left || Date.now() - left < limit || left - picked < 4000) return;
     $('palette')?.remove();
     if (!$('sheet-backdrop').hidden) $('sheet-close').click();
     if (!$('dry-banner').hidden) { $('btn-dry-undo').click(); await wait(800); }
@@ -80,7 +81,7 @@
   let lastImg = null, light = false;
   function tone() {
     const url = root.style.getPropertyValue('--img').replace(/^url\(["']?|["']?\)$/g, '');
-    const apply = () => { const pick = get('tone', 'auto'); url && (pick === 'dark' || (pick === 'auto' && light)) ? root.dataset.tone = 'light' : delete root.dataset.tone; };
+    const apply = () => { root.toggleAttribute('data-bright', !!url && light); };
     if (url === lastImg) return apply();
     lastImg = url; light = false; apply();
     if (!url) return;
@@ -95,7 +96,6 @@
     };
     img.src = url;
   }
-  $('skin-box')?.append(el('label', {}, 'Glass text colour', picker([['auto', 'Auto'], ['white', 'White'], ['dark', 'Dark']], get('tone', 'auto'), v => { set('tone', v); tone(); })));
   new MutationObserver(tone).observe(root, { attributes: true, attributeFilter: ['style'] });
   tone(); islandTip();
 })();

@@ -1,0 +1,25 @@
+.theme-grid{display:none!important}
+.big-title{margin:0;padding:34px 16px 22px;text-align:center;font-size:32px;font-weight:600}
+#skin-box{border-radius:26px}
+.group-title{color:var(--ink-muted);font-size:13px;padding:4px 0}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:10px 0 8px;font-size:11px;color:var(--ink);background:var(--card-2);border:2px solid transparent;border-radius:18px}
+.tile i{width:30px;height:30px;border-radius:15px;border:1px solid #8886}
+.tile[aria-pressed=true]{border-color:var(--accent)}
+#skin-box label[hidden]{display:none!important}
+label.stack{flex-direction:column!important;align-items:stretch!important;gap:8px!important}
+.seg{display:flex;gap:2px;padding:3px;border-radius:24px;background:var(--card-2)}
+.seg button{flex:1;min-width:0;min-height:44px;border:0;border-radius:21px;background:none;color:var(--ink);font:inherit;font-size:13px}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink,#000);font-weight:600}
+.veil{display:flex;align-items:flex-end;justify-content:center;padding:12px 12px calc(16px + env(safe-area-inset-bottom))}
+.alert{width:min(100%,420px);border-radius:30px;background:rgba(30,30,34,.9);border:1px solid #ffffff2e;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);animation:rise .42s cubic-bezier(.3,1.25,.5,1)}
+@keyframes rise{from{translate:0 60%;opacity:0}}
+.alert h3{text-align:left;margin:22px 22px 10px;font-size:20px}.alert p{text-align:left;margin:8px 22px}
+.alert-row{border-top:0;margin-top:10px}.alert-row button{min-height:56px}.alert-row button+button{border-image:linear-gradient(transparent 30%,#ffffff33 30% 70%,transparent 70%) 1}
+body.out #results-drawer::before{content:'Output';display:block;flex:none;padding:30px 0 14px;text-align:center;font-size:32px;font-weight:600}
+body.out .out-card{border-radius:26px}
+html[data-bright]{--dim:.65!important}
+html[data-skin=liquid]{--blur-floor:16px}
+html[data-skin=liquid] body.out #results-drawer{background:rgba(12,16,34,.55);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+@media (prefers-reduced-motion:reduce){.alert{animation:none}}
+#view-settings .topbar-title-wrap{visibility:hidden}
